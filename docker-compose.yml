@@ -1,0 +1,45 @@
+services:
+  agencyos:
+    # build:
+    #   context: ./frontend
+    #   dockerfile: Dockerfile
+    image: setool-front:v0.0.5
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Directus connection
+      DIRECTUS_URL: "https://localdev.ecoiot.co.nz"
+      DIRECTUS_SERVER_TOKEN: "1SX-Rb_WCgQL-jXYtGibeghkNf8U5cfH"
+      NUXT_PUBLIC_SITE_URL: "https://web.ecoiot.co.nz"
+
+      # Stripe (optional - update with your keys)
+      STRIPE_SECRET_KEY: "sk_test_xxxxxxxxxxxxxxx"
+      STRIPE_PUBLISHABLE_KEY: "pk_xxxxxxxxxxxxxxx"
+      STRIPE_WEBHOOK_SECRET: "whsec_xxxxxxxxxxxxxxx"
+
+      # Node environment
+      NODE_ENV: production
+      NUXT_HOST: "0.0.0.0"
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      NUXT_PORT: "3000"
+
+    # Connect to same network as Directus if needed
+    networks:
+      - ecologic_net
+
+    # Depends on Directus being available (optional)
+    # depends_on:
+    #   - directus
+
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  ecologic_net:
+    name: ecologic_net
+    external: true

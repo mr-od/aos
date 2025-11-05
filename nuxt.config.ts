@@ -119,5 +119,11 @@ export default defineNuxtConfig({
 		transpile: ['v-perfect-signature'],
 	},
 
+	vite: {
+		server: {
+			allowedHosts: ['web.ecoiot.co.nz'],
+		},
+	},
+
 	compatibilityDate: '2024-07-28',
 });
