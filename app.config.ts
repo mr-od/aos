@@ -2,6 +2,9 @@ import { theme } from '~/theme';
 
 export default defineAppConfig({
 	theme,
+	globals: {
+		logo_on_dark_bg: '/logos/local_energy_logo.gif',
+	},
 	ui: {
 		strategy: 'override',
 		primary: theme.primary,

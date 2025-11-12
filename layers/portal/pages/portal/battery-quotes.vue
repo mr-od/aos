@@ -9,22 +9,47 @@ const { path } = useRoute();
 const toast = useToast();
 const { user } = useDirectusAuth();
 
+// Fetch current user with all fields including company
+const { data: currentUser } = await useAsyncData('currentUser', async () => {
+	const me = await useDirectus(readMe({ fields: ['*', 'company', 'role.name'] }));
+	console.log('Battery Quotes - Current user from readMe:', me);
+	console.log('Battery Quotes - Company field specifically:', me?.company);
+	return me;
+});
+
 // Fetch the supplier that matches current user's company
 const { data: userSupplier } = await useAsyncData('userSupplier', async () => {
-	if (!user.value?.company) return null;
+	const company = currentUser.value?.company;
+	console.log('Battery Quotes - User company:', company);
 
+	if (!company) {
+		console.log('Battery Quotes - No company field found on user');
+		return null;
+	}
+
+	console.log('Battery Quotes - Looking up supplier with company_id:', company);
 	const result = await useDirectus(
 		readItems('supplier', {
-			filter: { company_name: { _eq: user.value.company } },
+			filter: { company_id: { _eq: company } },
+			fields: ['id', 'company_id', 'company_id.id', 'company_id.name'],
 			limit: 1
 		})
 	);
+	console.log('Battery Quotes - Supplier lookup result:', result);
 	return result?.[0] || null;
 });
 
-// Get current user's supplier information
+// Check if user is admin using the fetched user data
+const isAdmin = computed(() => {
+	const roleName = currentUser.value?.role?.name;
+	const adminCheck = roleName === 'Administrator';
+	console.log('Battery Quotes - isAdmin check:', { roleName, adminCheck });
+	return adminCheck;
+});
+
+// For non-admin users, hide the supplier field and track supplier ID
 const currentUserSupplier = computed(() => userSupplier.value?.id);
-const isSupplierUser = computed(() => !!currentUserSupplier.value);
+const isSupplierUser = computed(() => !isAdmin.value);
 
 // State
 const search = ref('');
@@ -64,7 +89,7 @@ const { data: scenarios } = await useAsyncData('scenarios', () =>
 );
 
 const { data: suppliers } = await useAsyncData('suppliers', () =>
-	useDirectus(readItems('supplier', { fields: ['id', 'company_name'], limit: -1 }))
+	useDirectus(readItems('supplier', { fields: ['id', 'company_id.id', 'company_id.name'], limit: -1 }))
 );
 
 const { data: sites } = await useAsyncData('sites', () =>
@@ -77,7 +102,7 @@ const scenarioOptions = computed(() =>
 );
 
 const supplierOptions = computed(() =>
-	(suppliers.value || []).map(s => ({ value: s.id, label: s.company_name }))
+	(suppliers.value || []).map(s => ({ value: s.id, label: s.company_id?.name || s.company_id }))
 );
 
 const siteOptions = computed(() =>
@@ -96,7 +121,7 @@ const { data: quotesData, refresh } = await useAsyncData(
 	`${path}-${page.value}-${pageSize.value}-${sortBy.value.column}-${sortBy.value.direction}`,
 	async () => {
 		const query: any = {
-			fields: ['*', 'scenario_id.id', 'scenario_id.scenario_code', 'supplier_id.id', 'supplier_id.company_name', 'site_id.id', 'site_id.site_code'],
+			fields: ['*', 'scenario_id.id', 'scenario_id.scenario_code', 'supplier_id.id', 'supplier_id.company_id.id', 'supplier_id.company_id.name', 'site_id.id', 'site_id.site_code'],
 			limit: pageSize.value,
 			offset: (page.value - 1) * pageSize.value,
 			sort: [`${sortBy.value.direction === 'desc' ? '-' : ''}${sortBy.value.column}`],
@@ -201,7 +226,7 @@ const openEditModal = (quote: any) => {
 	editingQuote.value = quote;
 	formData.value = {
 		scenario_id: quote.scenario_id?.id || quote.scenario_id,
-		supplier_id: isSupplierUser.value ? currentUserSupplier.value : (quote.supplier_id?.id || quote.supplier_id),
+		supplier_id: quote.supplier_id?.id || quote.supplier_id,
 		site_id: quote.site_id?.id || quote.site_id,
 		initial_kwh: quote.initial_kwh || 0,
 		dod_depth_of_discharge: quote.dod_depth_of_discharge || 0,
@@ -229,7 +254,7 @@ const openEditModal = (quote: any) => {
 const openCreateModal = () => {
 	formData.value = {
 		scenario_id: null,
-		supplier_id: currentUserSupplier.value || null, // Auto-fill from logged-in user
+		supplier_id: currentUserSupplier.value || null, // Auto-fill for non-admin users
 		site_id: null,
 		initial_kwh: 0,
 		dod_depth_of_discharge: 0,
@@ -278,6 +303,17 @@ const saveQuote = async () => {
 // Create new quote
 const createQuote = async () => {
 	try {
+		// For non-admin users, supplier_id is required but hidden
+		// We need to get it from their profile or show an error
+		if (isSupplierUser.value && !formData.value.supplier_id) {
+			toast.add({
+				title: 'Error',
+				description: 'Your user account is not linked to a supplier. Please contact the administrator.',
+				color: 'red',
+			});
+			return;
+		}
+
 		await useDirectus(
 			createItem('battery_quote', formData.value)
 		);
@@ -328,7 +364,7 @@ const exportToCSV = () => {
 		exportColumns.map(col => {
 			let value = quote[col.key];
 			if (col.key === 'scenario_id') value = quote.scenario_id?.scenario_code || '';
-			if (col.key === 'supplier_id') value = quote.supplier_id?.company_name || '';
+			if (col.key === 'supplier_id') value = quote.supplier_id?.company_id?.name || '';
 			return typeof value === 'string' && (value.includes(',') || value.includes('"'))
 				? `"${value.replace(/"/g, '""')}"`
 				: value;
@@ -356,10 +392,6 @@ const exportToCSV = () => {
 					href: '/portal',
 				},
 				{
-					title: 'SE Tool',
-					href: '/portal/setool',
-				},
-				{
 					title: 'Battery Quotes',
 				},
 			]"
@@ -383,18 +415,40 @@ const exportToCSV = () => {
 			</template>
 		</PortalPageHeader>
 
+		<!-- Warning banner for non-admin users without supplier link -->
+		<UAlert
+			v-if="isSupplierUser && !currentUserSupplier"
+			icon="i-heroicons-exclamation-triangle"
+			color="amber"
+			variant="soft"
+			title="Account Not Linked to Supplier"
+			class="mt-6"
+		>
+			<template #description>
+				<div class="space-y-1">
+					<p>Your user account is not linked to a supplier. You will not be able to create quotes until an administrator links your account.</p>
+					<p v-if="currentUser?.company" class="text-sm">
+						Your company field is set to: <strong class="font-mono">{{ currentUser.company }}</strong>
+					</p>
+					<p v-else class="text-sm">
+						Your company field is <strong>not set</strong>. An administrator needs to set this field to match a supplier company name.
+					</p>
+					<p class="text-sm">Please contact the administrator to resolve this issue.</p>
+				</div>
+			</template>
+		</UAlert>
+
 		<UCard class="mt-6">
 			<!-- Filters -->
-			<template #header>
-				<div class="flex items-center justify-between gap-4">
-					<UInput
-						v-model="search"
-						icon="i-heroicons-magnifying-glass-20-solid"
-						placeholder="Search battery quotes..."
-						class="w-full max-w-xs"
-					/>
-					<div class="text-sm text-gray-500">
-						{{ totalItems }} {{ totalItems === 1 ? 'quote' : 'quotes' }}
+				<template #header>
+					<div class="flex items-center justify-between gap-4">
+						<UInput
+							v-model="search"
+							placeholder="Search battery quotes..."
+							class="w-full max-w-xs"
+						/>
+						<div class="text-sm text-gray-500">
+							{{ totalItems }} {{ totalItems === 1 ? 'quote' : 'quotes' }}
 					</div>
 				</div>
 			</template>
@@ -414,7 +468,7 @@ const exportToCSV = () => {
 				</template>
 
 				<template #supplier_id-data="{ row }">
-					<span>{{ row.supplier_id?.company_name || row.supplier_id }}</span>
+					<span>{{ row.supplier_id?.company_id?.name || row.supplier_id }}</span>
 				</template>
 
 				<template #initial_kwh-data="{ row }">
@@ -463,7 +517,7 @@ const exportToCSV = () => {
 						<USelect
 							v-model="pageSize"
 							:options="[10, 25, 50, 100]"
-							class="w-20"
+							class="w-20 [&_.iconify]:!hidden"
 							@update:model-value="page = 1; refresh()"
 						/>
 					</div>
@@ -473,6 +527,7 @@ const exportToCSV = () => {
 						:page-count="pageSize"
 						:total="totalItems"
 						:max="7"
+						class="[&_.iconify]:!hidden"
 					/>
 				</div>
 			</template>
@@ -498,11 +553,12 @@ const exportToCSV = () => {
 								/>
 							</UFormGroup>
 
-							<UFormGroup v-if="!isSupplierUser" label="Supplier" required>
+							<UFormGroup label="Supplier" required>
 								<USelect
 									v-model="formData.supplier_id"
 									:options="supplierOptions"
 									placeholder="Select supplier"
+									:disabled="isSupplierUser"
 								/>
 							</UFormGroup>
 
@@ -647,11 +703,12 @@ const exportToCSV = () => {
 								/>
 							</UFormGroup>
 
-							<UFormGroup v-if="!isSupplierUser" label="Supplier" required>
+							<UFormGroup label="Supplier" required>
 								<USelect
 									v-model="formData.supplier_id"
 									:options="supplierOptions"
 									placeholder="Select supplier"
+									:disabled="isSupplierUser"
 								/>
 							</UFormGroup>
 

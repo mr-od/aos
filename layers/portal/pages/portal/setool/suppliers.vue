@@ -17,13 +17,11 @@ const isEditModalOpen = ref(false);
 const isCreateModalOpen = ref(false);
 const editingSupplier = ref<any>(null);
 const formData = ref({
-	company_name: '',
-	display_name: '',
+	company_id: null,
 	supplier_type: '',
-	location: '',
 	representative_name: '',
-	email: '',
-	phone: '',
+	representative_email: '',
+	representative_phone: '',
 });
 
 // Fetch suppliers with pagination and sorting
@@ -31,7 +29,7 @@ const { data: suppliersData, refresh } = await useAsyncData(
 	`${path}-${page.value}-${pageSize.value}-${sortBy.value.column}-${sortBy.value.direction}`,
 	async () => {
 		const query: any = {
-			fields: ['*'],
+			fields: ['*', 'company_id.id', 'company_id.name', 'company_id.email', 'company_id.phone', 'company_id.location'],
 			limit: pageSize.value,
 			offset: (page.value - 1) * pageSize.value,
 			sort: [`${sortBy.value.direction === 'desc' ? '-' : ''}${sortBy.value.column}`],
@@ -73,13 +71,8 @@ const columns = [
 		sortable: true,
 	},
 	{
-		key: 'company_name',
+		key: 'company_id',
 		label: 'Company Name',
-		sortable: true,
-	},
-	{
-		key: 'display_name',
-		label: 'Display Name',
 		sortable: true,
 	},
 	{
@@ -88,17 +81,17 @@ const columns = [
 		sortable: true,
 	},
 	{
-		key: 'location',
-		label: 'Location',
+		key: 'representative_name',
+		label: 'Representative',
 		sortable: true,
 	},
 	{
-		key: 'email',
+		key: 'representative_email',
 		label: 'Email',
 		sortable: true,
 	},
 	{
-		key: 'phone',
+		key: 'representative_phone',
 		label: 'Phone',
 		sortable: true,
 	},
@@ -107,6 +100,15 @@ const columns = [
 		label: 'Actions',
 	},
 ];
+
+// Fetch companies for dropdown
+const { data: companies } = await useAsyncData('companies', () =>
+	useDirectus(readItems('company', { fields: ['id', 'name'], limit: -1 }))
+);
+
+const companyOptions = computed(() =>
+	(companies.value || []).map(c => ({ value: c.id, label: c.name }))
+);
 
 // Supplier type options
 const supplierTypeOptions = [
@@ -143,13 +145,11 @@ const handleSort = (column: any) => {
 const openEditModal = (supplier: any) => {
 	editingSupplier.value = supplier;
 	formData.value = {
-		company_name: supplier.company_name,
-		display_name: supplier.display_name || '',
+		company_id: supplier.company_id?.id || supplier.company_id,
 		supplier_type: supplier.supplier_type || '',
-		location: supplier.location || '',
 		representative_name: supplier.representative_name || '',
-		email: supplier.email || '',
-		phone: supplier.phone || '',
+		representative_email: supplier.representative_email || '',
+		representative_phone: supplier.representative_phone || '',
 	};
 	isEditModalOpen.value = true;
 };
@@ -157,13 +157,11 @@ const openEditModal = (supplier: any) => {
 // Open create modal
 const openCreateModal = () => {
 	formData.value = {
-		company_name: '',
-		display_name: '',
+		company_id: null,
 		supplier_type: '',
-		location: '',
 		representative_name: '',
-		email: '',
-		phone: '',
+		representative_email: '',
+		representative_phone: '',
 	};
 	isCreateModalOpen.value = true;
 };
@@ -214,7 +212,8 @@ const createSupplier = async () => {
 
 // Delete supplier
 const deleteSupplier = async (supplier: any) => {
-	if (!confirm(`Are you sure you want to delete supplier ${supplier.company_name}?`)) return;
+	const companyName = supplier.company_id?.name || 'this supplier';
+	if (!confirm(`Are you sure you want to delete ${companyName}?`)) return;
 
 	try {
 		await useDirectus(deleteItem('supplier', supplier.id));
@@ -298,16 +297,16 @@ const exportToCSV = () => {
 
 		<UCard class="mt-6">
 			<!-- Filters -->
-			<template #header>
-				<div class="flex items-center justify-between gap-4">
-					<UInput
-						v-model="search"
-						icon="i-heroicons-magnifying-glass-20-solid"
-						placeholder="Search suppliers..."
-						class="w-full max-w-xs"
-					/>
-					<div class="text-sm text-gray-500">
-						{{ totalItems }} {{ totalItems === 1 ? 'supplier' : 'suppliers' }}
+				<template #header>
+					<div class="flex items-center justify-between gap-4">
+						<UInput
+							v-model="search"
+							icon="i-heroicons-magnifying-glass-20-solid"
+							placeholder="Search suppliers..."
+							class="w-full max-w-xs"
+						/>
+						<div class="text-sm text-gray-500">
+							{{ totalItems }} {{ totalItems === 1 ? 'supplier' : 'suppliers' }}
 					</div>
 				</div>
 			</template>
@@ -322,8 +321,8 @@ const exportToCSV = () => {
 					<span class="font-mono text-sm">{{ row.id }}</span>
 				</template>
 
-				<template #company_name-data="{ row }">
-					<span class="font-semibold">{{ row.company_name }}</span>
+				<template #company_id-data="{ row }">
+					<span class="font-semibold">{{ row.company_id?.name || row.company_id }}</span>
 				</template>
 
 				<template #supplier_type-data="{ row }">
@@ -384,12 +383,12 @@ const exportToCSV = () => {
 
 				<div class="space-y-4">
 					<div class="grid grid-cols-2 gap-4">
-						<UFormGroup label="Company Name" required>
-							<UInput v-model="formData.company_name" />
-						</UFormGroup>
-
-						<UFormGroup label="Display Name">
-							<UInput v-model="formData.display_name" />
+						<UFormGroup label="Company" required class="col-span-2">
+							<USelect
+								v-model="formData.company_id"
+								:options="companyOptions"
+								placeholder="Select company"
+							/>
 						</UFormGroup>
 
 						<UFormGroup label="Supplier Type">
@@ -400,20 +399,16 @@ const exportToCSV = () => {
 							/>
 						</UFormGroup>
 
-						<UFormGroup label="Location">
-							<UInput v-model="formData.location" />
-						</UFormGroup>
-
 						<UFormGroup label="Representative Name">
 							<UInput v-model="formData.representative_name" />
 						</UFormGroup>
 
-						<UFormGroup label="Email">
-							<UInput v-model="formData.email" type="email" />
+						<UFormGroup label="Representative Email">
+							<UInput v-model="formData.representative_email" type="email" />
 						</UFormGroup>
 
-						<UFormGroup label="Phone" class="col-span-2">
-							<UInput v-model="formData.phone" type="tel" />
+						<UFormGroup label="Representative Phone">
+							<UInput v-model="formData.representative_phone" type="tel" />
 						</UFormGroup>
 					</div>
 				</div>
@@ -440,12 +435,12 @@ const exportToCSV = () => {
 
 				<div class="space-y-4">
 					<div class="grid grid-cols-2 gap-4">
-						<UFormGroup label="Company Name" required>
-							<UInput v-model="formData.company_name" />
-						</UFormGroup>
-
-						<UFormGroup label="Display Name">
-							<UInput v-model="formData.display_name" />
+						<UFormGroup label="Company" required class="col-span-2">
+							<USelect
+								v-model="formData.company_id"
+								:options="companyOptions"
+								placeholder="Select company"
+							/>
 						</UFormGroup>
 
 						<UFormGroup label="Supplier Type">
@@ -456,20 +451,16 @@ const exportToCSV = () => {
 							/>
 						</UFormGroup>
 
-						<UFormGroup label="Location">
-							<UInput v-model="formData.location" />
-						</UFormGroup>
-
 						<UFormGroup label="Representative Name">
 							<UInput v-model="formData.representative_name" />
 						</UFormGroup>
 
-						<UFormGroup label="Email">
-							<UInput v-model="formData.email" type="email" />
+						<UFormGroup label="Representative Email">
+							<UInput v-model="formData.representative_email" type="email" />
 						</UFormGroup>
 
-						<UFormGroup label="Phone" class="col-span-2">
-							<UInput v-model="formData.phone" type="tel" />
+						<UFormGroup label="Representative Phone">
+							<UInput v-model="formData.representative_phone" type="tel" />
 						</UFormGroup>
 					</div>
 				</div>

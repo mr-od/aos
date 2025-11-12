@@ -14,7 +14,7 @@ const props = defineProps({
 </script>
 
 <template>
-	<NuxtImg v-if="logo" :src="logo" alt="" />
+	<img v-if="logo" :src="logo" alt="Logo" class="max-w-full max-h-full object-contain" />
 	<template v-else>
 		<svg width="117" height="23" viewBox="0 0 117 23" fill="none" xmlns="http://www.w3.org/2000/svg">
 			<path

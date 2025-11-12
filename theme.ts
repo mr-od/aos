@@ -14,7 +14,7 @@ export interface Theme {
 }
 
 export const theme = {
-	primary: 'violet',
+	primary: 'localenergy',
 	gray: 'slate',
 	borderRadius: 'lg',
 	googleFonts: {

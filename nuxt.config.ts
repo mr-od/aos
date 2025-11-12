@@ -41,6 +41,17 @@ export default defineNuxtConfig({
 		asyncContext: true, // https://nuxt.com/docs/guide/going-further/experimental-features#asynccontext
 	},
 
+	app: {
+		head: {
+			link: [
+				{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico?v=2' },
+				{ rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png?v=2' },
+				{ rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png?v=2' },
+				{ rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png?v=2' },
+			],
+		},
+	},
+
 	runtimeConfig: {
 		public: {
 			siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
@@ -56,7 +67,7 @@ export default defineNuxtConfig({
 		auth: {
 			enabled: true,
 			enableGlobalAuthMiddleware: false, // Enable auth middleware on every page
-			userFields: ['*', { contacts: ['*'] }], // Select user fields
+			userFields: ['*', 'company', { contacts: ['*'], role: ['id', 'name'] }], // Select user fields with role name and company
 			redirect: {
 				login: '/auth/signin', // Path to redirect when login is required
 				logout: '/', // Path to redirect after logout

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { readItems } from '@directus/sdk';
+
+definePageMeta({
+	middleware: 'auth',
+});
+
 function useGreetings() {
 	type Message = string;
 
@@ -34,14 +40,78 @@ function useGreetings() {
 
 const { getTodaysMessage } = useGreetings();
 const { user } = useDirectusAuth();
+
+// Fetch the supplier that matches current user's company
+const { data: userSupplier } = await useAsyncData('userSupplierDashboard', async () => {
+	if (!user.value?.company) return null;
+
+	const result = await useDirectus(
+		readItems('supplier', {
+			filter: { company_id: { _eq: user.value.company } },
+			fields: ['id', 'company_id', 'company_id.id', 'company_id.name'],
+			limit: 1
+		})
+	);
+	return result?.[0] || null;
+});
+
+// Check if user is admin (simple role check)
+const isAdmin = computed(() => {
+	const roleName = user.value?.role?.name || user.value?.role;
+	return roleName === 'Administrator';
+});
+
+const isSupplierUser = computed(() => !isAdmin.value && !!userSupplier.value?.id);
 </script>
 <template>
 	<PageContainer>
-		<img class="w-48 ml-auto mr-0" src="~/assets/illustrations/tokyo-luminous-table-lamp-on-boxes.svg" />
+		<img v-if="isAdmin" class="w-48 ml-auto mr-0" src="~/assets/illustrations/tokyo-luminous-table-lamp-on-boxes.svg" />
 		<TypographyTitle class="normal-case">{{ greetUser() }} {{ user?.first_name ?? 'friend' }},</TypographyTitle>
-		<TypographyHeadline :content="getTodaysMessage()" size="xl" />
+		<TypographyHeadline v-if="isAdmin" :content="getTodaysMessage()" size="xl" />
+		<TypographyHeadline v-else content="Manage your quotes below" size="xl" />
 		<VDivider class="my-8" />
-		<div class="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
+
+		<!-- Quote Cards for All Users -->
+		<div class="grid w-full grid-cols-1 gap-6 md:grid-cols-2 mb-8">
+			<UCard>
+				<template #header>
+					<div class="flex items-center gap-3">
+						<UIcon name="i-heroicons-battery-100" class="h-6 w-6 text-primary" />
+						<h3 class="text-lg font-semibold">Battery Quotes</h3>
+					</div>
+				</template>
+				<p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+					Manage battery system quotes and pricing
+				</p>
+				<UButton to="/portal/battery-quotes" block color="primary" variant="outline">
+					View Battery Quotes
+					<template #trailing>
+						<UIcon name="i-heroicons-arrow-right" />
+					</template>
+				</UButton>
+			</UCard>
+
+			<UCard>
+				<template #header>
+					<div class="flex items-center gap-3">
+						<UIcon name="i-heroicons-sun" class="h-6 w-6 text-primary" />
+						<h3 class="text-lg font-semibold">Solar Quotes</h3>
+					</div>
+				</template>
+				<p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+					Manage solar installation quotes and pricing
+				</p>
+				<UButton to="/portal/solar-quotes" block color="primary" variant="outline">
+					View Solar Quotes
+					<template #trailing>
+						<UIcon name="i-heroicons-arrow-right" />
+					</template>
+				</UButton>
+			</UCard>
+		</div>
+
+		<!-- Admin Only Content -->
+		<div v-if="isAdmin" class="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
 			<PortalInvoiceWidget />
 			<PortalTaskWidget />
 		</div>

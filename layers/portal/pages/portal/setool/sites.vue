@@ -263,16 +263,16 @@ const exportToCSV = () => {
 
 		<UCard class="mt-6">
 			<!-- Filters -->
-			<template #header>
-				<div class="flex items-center justify-between gap-4">
-					<UInput
-						v-model="search"
-						icon="i-heroicons-magnifying-glass-20-solid"
-						placeholder="Search sites..."
-						class="w-full max-w-xs"
-					/>
-					<div class="text-sm text-gray-500">
-						{{ totalItems }} {{ totalItems === 1 ? 'site' : 'sites' }}
+				<template #header>
+					<div class="flex items-center justify-between gap-4">
+						<UInput
+							v-model="search"
+							icon="i-heroicons-magnifying-glass-20-solid"
+							placeholder="Search sites..."
+							class="w-full max-w-xs"
+						/>
+						<div class="text-sm text-gray-500">
+							{{ totalItems }} {{ totalItems === 1 ? 'site' : 'sites' }}
 					</div>
 				</div>
 			</template>

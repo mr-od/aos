@@ -175,8 +175,8 @@ function clearFilters() {
 		<UCard class="mt-6">
 			<template #header>
 				<!-- Filters -->
-				<div class="flex items-center justify-between gap-3">
-					<UInput v-model="search" icon="i-heroicons-magnifying-glass-20-solid" placeholder="Search..." type="text" />
+					<div class="flex items-center justify-between gap-3">
+						<UInput v-model="search" icon="i-heroicons-magnifying-glass-20-solid" placeholder="Search..." type="text" />
 					<div class="flex gap-3">
 						<USelect v-model="status" :options="statusOptions" placeholder="Invoice Status" />
 						<UButton

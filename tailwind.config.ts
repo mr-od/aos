@@ -18,6 +18,21 @@ export default {
 	],
 	theme: {
 		extend: {
+			colors: {
+				localenergy: {
+					50: '#fdf4fb',
+					100: '#fbe9f8',
+					200: '#f9d2f2',
+					300: '#f5ade5',
+					400: '#ed7dd3',
+					500: '#e051bd',
+					600: '#c9319d',
+					700: '#B02F9F',
+					800: '#8e1f6a',
+					900: '#761e59',
+					950: '#490b33',
+				},
+			},
 			borderRadius: {
 				card: 'var(--border-radius-card)',
 				button: 'var(--border-radius-button)',

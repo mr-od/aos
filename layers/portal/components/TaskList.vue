@@ -97,11 +97,11 @@ const tasksShown = computed(() => {
 	return items;
 });
 </script>
-<template>
-	<!-- Filters -->
-	<div class="flex items-center justify-between gap-3 pb-3 border-b dark:border-gray-700">
-		<UInput v-model="searchQuery" type="text" icon="i-heroicons-magnifying-glass-20-solid" placeholder="Search..." />
-	</div>
+	<template>
+		<!-- Filters -->
+		<div class="flex items-center justify-between gap-3 pb-3 border-b dark:border-gray-700">
+			<UInput v-model="searchQuery" type="text" icon="i-heroicons-magnifying-glass-20-solid" placeholder="Search..." />
+		</div>
 	<!-- Table -->
 	<UTable :columns="columns" :rows="tasksShown" column-attribute="label">
 		<template #name-data="{ row }">

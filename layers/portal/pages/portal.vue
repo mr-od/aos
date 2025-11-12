@@ -1,5 +1,6 @@
 <script setup>
 import { Dialog, DialogPanel, TransitionChild, TransitionRoot } from '@headlessui/vue';
+import { readItems } from '@directus/sdk';
 
 definePageMeta({
 	layout: 'blank',
@@ -9,6 +10,30 @@ definePageMeta({
 const { logout, user } = useDirectusAuth();
 
 const NuxtLink = resolveComponent('NuxtLink');
+
+// Fetch the supplier that matches current user's company
+const { data: userSupplier } = await useAsyncData('userSupplierNav', async () => {
+	if (!user.value?.company) return null;
+
+	const result = await useDirectus(
+		readItems('supplier', {
+			filter: { company_id: { _eq: user.value.company } },
+			fields: ['id', 'company_id', 'company_id.id', 'company_id.name'],
+			limit: 1
+		})
+	);
+	return result?.[0] || null;
+});
+
+// Check if user is admin (role should now be expanded with name)
+const isAdmin = computed(() => {
+	const roleName = user.value?.role?.name;
+	const result = roleName === 'Administrator';
+	console.log('Portal - isAdmin check:', { role: user.value?.role, roleName, result });
+	return result;
+});
+
+const isSupplierUser = computed(() => !isAdmin.value && !!userSupplier.value?.id);
 
 function useCommandPalette() {
 	const showCommandPalette = ref(false);
@@ -27,9 +52,8 @@ function useCommandPalette() {
 	};
 }
 
-const sidebarNavigation = {
+const allNavigationItems = {
 	top: [
-		{ name: 'Search', click: () => (showCommandPalette.value = true), icon: 'material-symbols:search-rounded' },
 		{ name: 'Dashboard', href: '/portal', icon: 'material-symbols:home-outline-rounded' },
 		{ name: 'Projects', href: '/portal/projects', icon: 'material-symbols:tab-group-outline-rounded' },
 		{ name: 'Files', href: '/portal/files', icon: 'material-symbols:folder-outline-rounded' },
@@ -39,6 +63,25 @@ const sidebarNavigation = {
 	],
 	bottom: [{ name: 'Help', href: '/portal/help', icon: 'material-symbols:help-outline-rounded' }],
 };
+
+// Filter navigation - non-admin users only see Dashboard (no Search, no other items)
+const sidebarNavigation = computed(() => {
+	console.log('Sidebar navigation - isAdmin:', isAdmin.value, 'isSupplierUser:', isSupplierUser.value);
+	if (!isAdmin.value) {
+		const navItems = {
+			top: [
+				{ name: 'Dashboard', href: '/portal', icon: 'material-symbols:home-outline-rounded' },
+				{ name: 'Battery', href: '/portal/battery-quotes', icon: 'material-symbols:battery-charging-full' },
+				{ name: 'Solar', href: '/portal/solar-quotes', icon: 'material-symbols:solar-power' },
+			],
+			bottom: [],
+		};
+		console.log('Non-admin nav items:', navItems);
+		return navItems;
+	}
+	console.log('Admin nav items:', allNavigationItems);
+	return allNavigationItems;
+});
 
 const userNavigation = [
 	[

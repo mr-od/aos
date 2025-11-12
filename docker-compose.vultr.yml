@@ -1,0 +1,43 @@
+services:
+  localpartner:
+    image: ${FRONTEND_IMAGE}
+    container_name: ${CONTAINER_NAME}
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT}:3000"
+    environment:
+      # ── Directus Backend Configuration
+      DIRECTUS_URL: ${DIRECTUS_URL}
+      DIRECTUS_SERVER_TOKEN: ${DIRECTUS_SERVER_TOKEN}
+
+      # ── Site Configuration
+      NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL}
+
+      # ── Stripe Configuration (Optional)
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+
+      # ── Node Environment
+      NODE_ENV: ${NODE_ENV}
+      NUXT_HOST: ${NUXT_HOST}
+      HOST: ${HOST}
+      PORT: ${PORT}
+      NUXT_PORT: ${NUXT_PORT}
+
+    networks:
+      - ecologic_net
+      - docker_default
+
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  ecologic_net:
+    name: ${NETWORK_NAME:-ecologic_net}
+    external: true
+  docker_default:
+    external: true

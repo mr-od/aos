@@ -3,7 +3,7 @@ services:
     # build:
     #   context: ./frontend
     #   dockerfile: Dockerfile
-    image: setool-front:v0.0.5
+    image: setool-front:v0.0.7
     restart: unless-stopped
     ports:
       - "3000:3000"

@@ -2,6 +2,11 @@
 definePageMeta({
 	middleware: 'auth',
 });
+
+const { user } = useDirectusAuth();
+
+// Check if user is admin
+const isAdmin = computed(() => user.value?.role?.name === 'Administrator' || user.value?.role === 'Administrator');
 </script>
 
 <template>
@@ -20,7 +25,7 @@ definePageMeta({
 		/>
 
 		<div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-			<UCard>
+			<UCard v-if="isAdmin">
 				<template #header>
 					<div class="flex items-center gap-3">
 						<UIcon name="i-heroicons-map-pin" class="h-6 w-6 text-primary" />
@@ -38,7 +43,7 @@ definePageMeta({
 				</UButton>
 			</UCard>
 
-			<UCard>
+			<UCard v-if="isAdmin">
 				<template #header>
 					<div class="flex items-center gap-3">
 						<UIcon name="i-heroicons-chart-bar" class="h-6 w-6 text-primary" />
@@ -56,7 +61,7 @@ definePageMeta({
 				</UButton>
 			</UCard>
 
-			<UCard>
+			<UCard v-if="isAdmin">
 				<template #header>
 					<div class="flex items-center gap-3">
 						<UIcon name="i-heroicons-presentation-chart-line" class="h-6 w-6 text-primary" />
@@ -74,7 +79,7 @@ definePageMeta({
 				</UButton>
 			</UCard>
 
-			<UCard>
+			<UCard v-if="isAdmin">
 				<template #header>
 					<div class="flex items-center gap-3">
 						<UIcon name="i-heroicons-building-office" class="h-6 w-6 text-primary" />
@@ -92,41 +97,6 @@ definePageMeta({
 				</UButton>
 			</UCard>
 
-			<UCard>
-				<template #header>
-					<div class="flex items-center gap-3">
-						<UIcon name="i-heroicons-battery-100" class="h-6 w-6 text-primary" />
-						<h3 class="text-lg font-semibold">Battery Quotes</h3>
-					</div>
-				</template>
-				<p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-					Manage battery system quotes and pricing
-				</p>
-				<UButton to="/portal/setool/battery-quotes" block color="primary" variant="outline">
-					View Battery Quotes
-					<template #trailing>
-						<UIcon name="i-heroicons-arrow-right" />
-					</template>
-				</UButton>
-			</UCard>
-
-			<UCard>
-				<template #header>
-					<div class="flex items-center gap-3">
-						<UIcon name="i-heroicons-sun" class="h-6 w-6 text-primary" />
-						<h3 class="text-lg font-semibold">Solar Quotes</h3>
-					</div>
-				</template>
-				<p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-					Manage solar installation quotes and pricing
-				</p>
-				<UButton to="/portal/setool/solar-quotes" block color="primary" variant="outline">
-					View Solar Quotes
-					<template #trailing>
-						<UIcon name="i-heroicons-arrow-right" />
-					</template>
-				</UButton>
-			</UCard>
 		</div>
 	</div>
 </template>
